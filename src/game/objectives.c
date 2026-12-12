@@ -353,7 +353,7 @@ bool objectiveIsAllComplete(void)
 	if (stealthDetected()) {
 		return false;   /* the points ran out */
 	}
-#ifndef PLATFORM_N64
+#ifdef STEALTH_TESTS
 	if (stealthTestWin()) {
 		return true;
 	}

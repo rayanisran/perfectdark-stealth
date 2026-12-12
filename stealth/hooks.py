@@ -68,7 +68,7 @@ HOOKS = {
         INCLUDE,
         before(r"(?<=^bool objectiveIsAllComplete\(void\)\n\{\n\ts32 i;\n\n)",
                "\tif (stealthDetected()) {\n\t\treturn false;   /* the points ran out */\n\t}\n"
-               "#ifndef PLATFORM_N64\n\tif (stealthTestWin()) {\n\t\treturn true;\n\t}\n#endif\n"),
+               "#ifdef STEALTH_TESTS\n\tif (stealthTestWin()) {\n\t\treturn true;\n\t}\n#endif\n"),
     ],
     "endscreen.c": [
         INCLUDE,

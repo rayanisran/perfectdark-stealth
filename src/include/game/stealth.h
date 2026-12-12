@@ -12,6 +12,12 @@
 
 #define STEALTH_POINTS 1000
 
+/* finishing a mission to look at the end screen: PD_STEALTH_WIN=seconds on PC, or
+ * EXTRA_DEFS=-DSTEALTH_TEST_WIN=seconds for build_n64.sh */
+#if !defined(PLATFORM_N64) || defined(STEALTH_TEST_WIN)
+#define STEALTH_TESTS
+#endif
+
 /* who is looking (stealthSeen, and the log) */
 #define STEALTH_BY_CAMERA  0
 #define STEALTH_BY_TURRET  1
@@ -28,7 +34,7 @@ void stealthChopper(struct chopperobj *chopper, struct prop *target);
 
 /* objectives.c, endscreen.c: true = the points ran out, the mission failed */
 bool stealthDetected(void);
-#ifndef PLATFORM_N64
+#ifdef STEALTH_TESTS
 bool stealthTestWin(void);
 #endif
 /* endscreen.c: the mission is over */

@@ -54,7 +54,7 @@ tr -d '\r' < "$REPO/src/include/game/stealth.h" > src/include/game/stealth.h
 
 echo "compiling (a few minutes the first time)..."
 make -j"${JOBS:-$(nproc)}" ROMID=ntsc-final MATCHING=0 COMPILER=gcc EXTRA_DEFS="$EXTRA_DEFS" > "$WORK/build.log" 2>&1 \
-    || { grep -E "error|undefined|too big|Error [0-9]" "$WORK/build.log" | head -20; FAILED=1; }
+    || { grep -E "error:|undefined reference|too big|\*\*\*" "$WORK/build.log" | head -20; FAILED=1; }
 [ -n "$FAILED" ] || cp build/ntsc-final/pd.z64 "$OUT"
 rm -f src/game/stealth.c src/include/game/stealth.h
 git checkout -q -f "$UPSTREAM"

@@ -333,14 +333,17 @@ void stealthChopper(struct chopperobj *chopper, struct prop *target)
 
 /* ------------------------------------------------------------ the mission */
 
-#ifndef PLATFORM_N64
-static s32 s_byBody[512], s_byProp[3], s_spotted;
+#ifdef STEALTH_TESTS
 static bool s_testWin;
 
 bool stealthTestWin(void)
 {
 	return s_testWin;
 }
+#endif
+
+#ifndef PLATFORM_N64
+static s32 s_byBody[512], s_byProp[3], s_spotted;
 static const char *s_propNames[] = { "camera", "turret", "chopper" };
 
 static void logSummary(const char *how)
@@ -373,10 +376,12 @@ void stealthStageLoad(s32 stagenum)
 	memset(s_byBody, 0, sizeof(s_byBody));
 	memset(s_byProp, 0, sizeof(s_byProp));
 	s_spotted = 0;
-	s_testWin = false;
 	if (getenv("PD_STEALTH_DIFF")) {
 		lvSetDifficulty(atoi(getenv("PD_STEALTH_DIFF")));   /* test */
 	}
+#endif
+#ifdef STEALTH_TESTS
+	s_testWin = false;
 #endif
 	s_level = -1;
 	s_started = false;
@@ -588,12 +593,18 @@ void stealthTick(void)
 #endif
 	}
 	guard = guardsSee();
-#ifndef PLATFORM_N64
+#ifdef STEALTH_TESTS
+#ifdef STEALTH_TEST_WIN
+	if (s_clock / 60 >= STEALTH_TEST_WIN) {
+#else
 	if (getenv("PD_STEALTH_WIN") && s_clock / 60 >= atoi(getenv("PD_STEALTH_WIN"))) {
+#endif
 		s_testWin = true;       /* test: completed after this many seconds */
 		mainEndStage();
 		return;
 	}
+#endif
+#ifndef PLATFORM_N64
 	if (getenv("PD_STEALTH_TOUR")) {
 		guard = false;
 		tourTick();
@@ -820,6 +831,7 @@ static Gfx *trophy(Gfx *gdl, s32 x, s32 y, s32 points, u32 alpha)
 		tint = 0xd8804000;
 	}
 	gDPPipeSync(gdl++);
+	gDPSetTextureLUT(gdl++, G_TT_NONE);     /* the text leaves its palette on */
 	gDPSetTextureFilter(gdl++, G_TF_BILERP);
 	gDPSetCombineLERP(gdl++, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, PRIMITIVE, 0);
 	gDPSetPrimColorViaWord(gdl++, 0, 0, tint | alpha);
