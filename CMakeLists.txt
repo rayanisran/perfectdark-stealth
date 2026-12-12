@@ -143,6 +143,7 @@ add_definitions(
   -DROM_SIZE=32
   -DAVOID_UB=1
   -D_LANGUAGE_C=1
+  -DPD_STEALTH=1
   -DPAL=${VERSION_IS_PAL}
   -DVERSION=${VERSION}
 )

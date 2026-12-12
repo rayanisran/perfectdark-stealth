@@ -1,0 +1,59 @@
+diff --git a/Makefile b/Makefile
+index d459b90..3997c1f 100644
+--- a/Makefile
++++ b/Makefile
+@@ -57,7 +57,7 @@ PAL = 0
+ 
+ ROMALLOCATION_DATA = 0x015000
+ ROMALLOCATION_LIB  = 0x038800
+-ROMALLOCATION_GAME = 0x144ee0
++ROMALLOCATION_GAME = 0x134000
+ 
+ # ROM_SIZE - The desired ROM size in megabytes.
+ #
+@@ -175,7 +175,7 @@ ifeq ($(DEBUG),1)
+     DEFINES := $(DEFINES) DEBUG=1
+ endif
+ 
+-C_DEFINES := $(foreach d,$(DEFINES),-D$(d))
++C_DEFINES := $(foreach d,$(DEFINES),-D$(d)) -DPLATFORM_N64=1 -DPD_STEALTH=1 $(EXTRA_DEFS)
+ AS_DEFINES := $(foreach d,$(DEFINES),--defsym $(d)) --defsym _LANGUAGE_ASSEMBLY=1
+ 
+ A_DIR := src/assets/$(ROMID)
+diff --git a/ld/gamefiles.ntsc-final.inc b/ld/gamefiles.ntsc-final.inc
+index 6dd4c86..d3b1a6b 100644
+--- a/ld/gamefiles.ntsc-final.inc
++++ b/ld/gamefiles.ntsc-final.inc
+@@ -227,4 +227,5 @@
+ 	build/ROMID/game/training.o (section); \
+ 	build/ROMID/game/trainingmenus.o (section); \
+ 	build/ROMID/game/modeldef.o (section); \
++	build/ROMID/game/stealth.o (section); \
+ 	build/ROMID/game/game_1a78b0.o (section);
+diff --git a/src/game/pak.c b/src/game/pak.c
+index 88e461d..da993d3 100644
+--- a/src/game/pak.c
++++ b/src/game/pak.c
+@@ -1183,7 +1183,7 @@ PakErr1 pakQueryNoteState(OSPfs *pfs, s32 file_no, OSPfsState *note)
+ 		return PAK_ERR1_EEPROMINVALIDARG;
+ 	}
+ 
+-	note->file_size = 0x800;
++	note->file_size = 0x700; // the stealth scores are after it
+ 	note->company_code = ROM_COMPANYCODE;
+ 	strcpy(note->game_name, g_PakNoteGameName);
+ 	strcpy(note->ext_name, g_PakNoteExtName);
+@@ -2609,6 +2609,13 @@ void pakCreateInitialFiles(s8 device)
+ 
+ 	u32 filecounts[] = { 2, 3, 5, 5, 5 };
+ 
++	if (device == SAVEDEVICE_GAMEPAK) {
++		// room for the stealth scores' 256 bytes (stealth.c EEP_BLOCK): the
++		// cartridge keeps 3 multiplayer characters and 2 multiplayer setups
++		filecounts[2] = 4;
++		filecounts[3] = 3;
++	}
++
+ #if VERSION >= VERSION_NTSC_1_0
+ 	char *filenames[] = { "BOS\n", "CAM\n", "MPP\n", "MPG\n", "GAM" };
+ #else

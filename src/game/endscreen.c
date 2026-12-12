@@ -30,6 +30,9 @@
 #include "lib/str.h"
 #include "data.h"
 #include "types.h"
+#ifdef PD_STEALTH
+#include "game/stealth.h"
+#endif
 
 MenuItemHandlerResult endscreenHandleDeclineMission(s32 operation, struct menuitem *item, union handlerdata *data)
 {
@@ -338,6 +341,11 @@ char *endscreenMenuTextMissionStatus(struct menuitem *item)
 		}
 	}
 
+#ifdef PD_STEALTH
+	if (stealthDetected()) {
+		return "Detected\n";
+	}
+#endif
 	if (objectiveIsAllComplete() == false) {
 		return langGet(L_OPTIONS_293); // "Failed"
 	}
@@ -1024,6 +1032,9 @@ MenuItemHandlerResult endscreenHandleCheatInfo(s32 operation, struct menuitem *i
 	}
 
 	if (operation == MENUOP_CHECKHIDDEN) {
+#ifdef PD_STEALTH
+		return item->param == 2 || item->param == 3 || item->param == 5;
+#endif
 		if (item->param == 1) { // target time
 			u32 info = g_Menus[g_MpPlayerNum].endscreen.cheatinfo;
 
@@ -1079,6 +1090,16 @@ struct menuitem g_MissionEndscreenMenuItems[] = {
 		NULL,
 	},
 #if VERSION >= VERSION_NTSC_1_0
+#ifdef PD_STEALTH
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		L_OPTIONS_280,
+		0,
+		stealthHandleTimeRow,
+	},
+#else
 	{
 		MENUITEMTYPE_LABEL,
 		0,
@@ -1087,6 +1108,17 @@ struct menuitem g_MissionEndscreenMenuItems[] = {
 		(uintptr_t)&endscreenMenuTextMissionTime,
 		endscreenHandleCheatInfo,
 	},
+#endif
+#ifdef PD_STEALTH
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		(uintptr_t)&stealthTextBestTime,
+		0,
+		stealthHandleBestRow,
+	},
+#else
 	{
 		MENUITEMTYPE_LABEL,
 		1,
@@ -1095,6 +1127,7 @@ struct menuitem g_MissionEndscreenMenuItems[] = {
 		(uintptr_t)&endscreenMenuTextTargetTime,
 		endscreenHandleCheatInfo,
 	},
+#endif
 	{
 		MENUITEMTYPE_LABEL,
 		0,
@@ -1457,6 +1490,10 @@ void endscreenPrepare(void)
 		g_Menus[g_MpPlayerNum].playernum = 0;
 #endif
 
+#ifdef PD_STEALTH
+		stealthStageFinished();
+
+#endif
 		// Push the endscreen
 #if VERSION >= VERSION_NTSC_1_0 && defined(DEBUG)
 		if ((g_Vars.currentplayer->isdead || g_Vars.currentplayer->aborted || !objectiveIsAllComplete()) && !debugIsSetCompleteEnabled())

@@ -22,6 +22,9 @@
 #include "lib/str.h"
 #include "data.h"
 #include "types.h"
+#ifdef PD_STEALTH
+#include "game/stealth.h"
+#endif
 #ifndef PLATFORM_N64
 #include "input.h"
 #define MENU_KEYBOARD_ROWS 6
@@ -2167,6 +2170,9 @@ Gfx *menuitemLabelRender(Gfx *gdl, struct menurendercontext *context)
 		}
 	}
 
+#ifdef PD_STEALTH
+	gdl = stealthRowRender(gdl, context, colour1);
+#endif
 	gdl = text0f153780(gdl);
 
 	if (menudfc) {
@@ -2407,6 +2413,9 @@ Gfx *menuitemSelectableRender(Gfx *gdl, struct menurendercontext *context)
 		}
 	}
 
+#ifdef PD_STEALTH
+	gdl = stealthRowRender(gdl, context, rightcolour);
+#endif
 	return text0f153780(gdl);
 }
 

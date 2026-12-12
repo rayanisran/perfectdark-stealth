@@ -76,6 +76,9 @@
 #include "data.h"
 #include "textures.h"
 #include "types.h"
+#ifdef PD_STEALTH
+#include "game/stealth.h"
+#endif
 #include "string.h"
 
 void rng2SetSeed(u32 seed);
@@ -8316,6 +8319,9 @@ void cctvTick(struct prop *camprop)
 
 	if (canseeplayer) {
 		obj->flags |= OBJFLAG_CAMERA_BONDINVIEW;
+#ifdef PD_STEALTH
+		stealthSeen(STEALTH_BY_CAMERA, playerprop);
+#endif
 		camera->seebondtime60 += g_Vars.lvupdate60;
 
 		if (g_Vars.coopplayernum >= 0) {
@@ -8799,6 +8805,9 @@ void autogunTick(struct prop *prop)
 						&& cdTestLos05(&prop->pos, prop->rooms, &target->pos, target->rooms, CDTYPE_ALL, GEOFLAG_BLOCK_SIGHT)) {
 					// Target is in sight
 					obj->flags |= OBJFLAG_AUTOGUN_SEENTARGET;
+#ifdef PD_STEALTH
+					stealthSeen(STEALTH_BY_TURRET, target);
+#endif
 					insight = true;
 					goalxrot = targetanglev;
 					goalyrot = targetangleh;
@@ -10272,6 +10281,9 @@ void chopperTickCombat(struct prop *chopperprop)
 
 	chopper->timer60 += g_Vars.lvupdate60;
 
+#ifdef PD_STEALTH
+	stealthChopper(chopper, targetprop);
+#endif
 	if ((chopper->targetvisible && dist < 2000000.0f) || chopper->path == NULL) {
 		// Stay put
 		osSyncPrintf("HC: %x - visible\n", chopper);

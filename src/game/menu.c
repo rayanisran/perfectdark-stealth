@@ -48,6 +48,9 @@
 #include "lib/lib_317f0.h"
 #include "data.h"
 #include "types.h"
+#ifdef PD_STEALTH
+#include "game/stealth.h"
+#endif
 #ifndef PLATFORM_N64
 #include "video.h"
 #include "input.h"
@@ -823,6 +826,10 @@ void menuCalculateItemSize(struct menuitem *item, s16 *width, s16 *height, struc
 			}
 		}
 
+#ifdef PD_STEALTH
+		*width += stealthRowWidth(item);
+
+#endif
 		if (item->flags & MENUITEMFLAG_BIGFONT) {
 			*height = 26;
 			*width += 36;

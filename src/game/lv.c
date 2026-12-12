@@ -96,6 +96,9 @@
 #include "lib/vars.h"
 #include "lib/vi.h"
 #include "types.h"
+#ifdef PD_STEALTH
+#include "game/stealth.h"
+#endif
 #ifndef PLATFORM_N64
 #include "video.h"
 #endif
@@ -371,6 +374,9 @@ void lvReset(s32 stagenum)
 	vtxstoreReset();
 	modelmgrReset();
 	psReset();
+#ifdef PD_STEALTH
+	stealthStageLoad(stagenum);
+#endif
 	setupLoadFiles(stagenum);
 	scenarioReset();
 	varsReset();
@@ -1786,6 +1792,9 @@ Gfx *lvRender(Gfx *gdl)
 	}
 
 	gDPSetScissor(gdl++, G_SC_NON_INTERLACE, 0, 0, viGetWidth(), viGetHeight());
+#ifdef PD_STEALTH
+	gdl = stealthRender(gdl);
+#endif
 
 #ifndef PLATFORM_N64
 	if (videoGetDisplayFPS()) {
@@ -2071,6 +2080,9 @@ void lvTick(void)
 	s32 i;
 
 	lvCheckPauseStateChanged();
+#ifdef PD_STEALTH
+	stealthTick();
+#endif
 
 #if VERSION >= VERSION_NTSC_1_0
 	if (g_Vars.pakstocheck) {

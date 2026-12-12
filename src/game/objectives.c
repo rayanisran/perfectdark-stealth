@@ -22,6 +22,9 @@
 #include "lib/mtx.h"
 #include "data.h"
 #include "types.h"
+#ifdef PD_STEALTH
+#include "game/stealth.h"
+#endif
 #include "platform.h"
 
 struct objective *g_Objectives[MAX_OBJECTIVES];
@@ -346,6 +349,16 @@ bool objectiveIsAllComplete(void)
 {
 	s32 i;
 
+#ifdef PD_STEALTH
+	if (stealthDetected()) {
+		return false;   /* the points ran out */
+	}
+#ifndef PLATFORM_N64
+	if (stealthTestWin()) {
+		return true;
+	}
+#endif
+#endif
 	for (i = 0; i < objectiveGetCount(); i++) {
 		u32 diffbits = objectiveGetDifficultyBits(i);
 

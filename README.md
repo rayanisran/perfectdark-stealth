@@ -1,3 +1,9 @@
+# Perfect Dark Stealth
+
+Finish any mission without being seen. **[How it works and how to build it](stealth/README.md)**
+
+It's built on the Perfect Dark port, whose README follows.
+
 # Perfect Dark port
 
 This repository contains a work-in-progress port of the [Perfect Dark decompilation](https://github.com/n64decomp/perfect_dark) to modern platforms.

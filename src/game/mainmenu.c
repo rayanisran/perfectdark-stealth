@@ -33,6 +33,9 @@
 #include "lib/str.h"
 #include "data.h"
 #include "types.h"
+#ifdef PD_STEALTH
+#include "game/stealth.h"
+#endif
 
 u8 g_InventoryWeapon;
 
@@ -976,6 +979,11 @@ bool isStageDifficultyUnlocked(s32 stageindex, s32 difficulty)
 	s32 s;
 	s32 d;
 
+#ifdef PD_STEALTH
+	if (true) {
+		return true;   /* everything is open */
+	}
+#endif
 	// Handle special missions
 	if (stageindex > SOLOSTAGEINDEX_SKEDARRUINS) {
 #if VERSION >= VERSION_NTSC_1_0
@@ -1156,10 +1164,12 @@ MenuItemHandlerResult menuhandlerPdMode(s32 operation, struct menuitem *item, un
 	case MENUOP_SET:
 		menuPushDialog(&g_PdModeSettingsMenuDialog);
 		break;
+#ifndef PD_STEALTH
 	case MENUOP_CHECKHIDDEN:
 		if (g_GameFile.besttimes[SOLOSTAGEINDEX_SKEDARRUINS][DIFF_PA] == 0) {
 			return true;
 		}
+#endif
 	}
 
 	return 0;
@@ -1190,6 +1200,16 @@ char *soloMenuTextBestTime(struct menuitem *item)
 }
 
 struct menuitem g_SoloMissionDifficultyMenuItems[] = {
+#ifdef PD_STEALTH
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_00000002 | MENUITEMFLAG_LESSLEFTPADDING | MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		L_OPTIONS_249,
+		0,
+		stealthHandleHeaderRow,
+	},
+#else
 	{
 		MENUITEMTYPE_LABEL,
 		0,
@@ -1198,6 +1218,17 @@ struct menuitem g_SoloMissionDifficultyMenuItems[] = {
 		L_OPTIONS_250, // "Best Time"
 		NULL,
 	},
+#endif
+#ifdef PD_STEALTH
+	{
+		MENUITEMTYPE_SELECTABLE,
+		0,
+		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		L_OPTIONS_251,
+		0,
+		menuhandlerSoloDifficulty,
+	},
+#else
 	{
 		MENUITEMTYPE_SELECTABLE,
 		0,
@@ -1206,6 +1237,17 @@ struct menuitem g_SoloMissionDifficultyMenuItems[] = {
 		(uintptr_t)&soloMenuTextBestTime,
 		menuhandlerSoloDifficulty,
 	},
+#endif
+#ifdef PD_STEALTH
+	{
+		MENUITEMTYPE_SELECTABLE,
+		1,
+		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		L_OPTIONS_252,
+		0,
+		menuhandlerSoloDifficulty,
+	},
+#else
 	{
 		MENUITEMTYPE_SELECTABLE,
 		1,
@@ -1214,6 +1256,17 @@ struct menuitem g_SoloMissionDifficultyMenuItems[] = {
 		(uintptr_t)&soloMenuTextBestTime,
 		menuhandlerSoloDifficulty,
 	},
+#endif
+#ifdef PD_STEALTH
+	{
+		MENUITEMTYPE_SELECTABLE,
+		2,
+		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		L_OPTIONS_253,
+		0,
+		menuhandlerSoloDifficulty,
+	},
+#else
 	{
 		MENUITEMTYPE_SELECTABLE,
 		2,
@@ -1222,6 +1275,7 @@ struct menuitem g_SoloMissionDifficultyMenuItems[] = {
 		(uintptr_t)&soloMenuTextBestTime,
 		menuhandlerSoloDifficulty,
 	},
+#endif
 	{
 		MENUITEMTYPE_SELECTABLE,
 		0,
@@ -1782,6 +1836,11 @@ s32 getNumUnlockedSpecialStages(void)
 	s32 offsetforduel = 1;
 	s32 i;
 
+#ifdef PD_STEALTH
+	if (true) {
+		return g_MissionConfig.iscoop || g_MissionConfig.isanti ? 3 : 4;
+	}
+#endif
 	for (i = 0; i < ARRAYCOUNT(g_GameFile.besttimes[0]); i++) {
 		if (g_GameFile.besttimes[SOLOSTAGEINDEX_SKEDARRUINS][i]) {
 			count = i + 1;
@@ -1812,6 +1871,9 @@ s32 func0f104720(s32 value)
 		}
 	}
 
+#ifdef PD_STEALTH
+	next = 3;
+#endif
 	if (next > value) {
 		return 17 + value;
 	}
@@ -1876,9 +1938,11 @@ MenuItemHandlerResult menuhandlerMissionList(s32 operation, struct menuitem *ite
 
 			data->list.value++;
 
+#ifndef PD_STEALTH
 			if (!stageiscomplete) {
 				break;
 			}
+#endif
 		}
 
 		data->list.value += getNumUnlockedSpecialStages();

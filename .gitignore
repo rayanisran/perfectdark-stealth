@@ -26,3 +26,8 @@ tools/mkrom/mkrom
 CppProperties.json
 .idea
 cmake-build-debug
+# Perfect Dark Stealth: ROMs, saves and scores
+*.z64
+/data
+/local
+__pycache__
