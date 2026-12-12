@@ -1079,7 +1079,11 @@ struct menuitem g_MissionEndscreenMenuItems[] = {
 		0,
 		L_OPTIONS_278, // "Mission Status:"
 		(uintptr_t)&endscreenMenuTextMissionStatus,
+#ifdef PD_STEALTH
+		stealthHandleStatusRow,
+#else
 		NULL,
+#endif
 	},
 	{
 		MENUITEMTYPE_LABEL,
@@ -1099,6 +1103,14 @@ struct menuitem g_MissionEndscreenMenuItems[] = {
 		0,
 		stealthHandleTimeRow,
 	},
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		(uintptr_t)&stealthTextBestTime,
+		0,
+		stealthHandleBestTimeRow,
+	},
 #else
 	{
 		MENUITEMTYPE_LABEL,
@@ -1114,9 +1126,17 @@ struct menuitem g_MissionEndscreenMenuItems[] = {
 		MENUITEMTYPE_LABEL,
 		0,
 		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
-		(uintptr_t)&stealthTextBestTime,
+		(uintptr_t)&stealthTextScore,
 		0,
-		stealthHandleBestRow,
+		stealthHandleScoreRow,
+	},
+	{
+		MENUITEMTYPE_LABEL,
+		0,
+		MENUITEMFLAG_LABEL_HASRIGHTTEXT,
+		(uintptr_t)&stealthTextBestScore,
+		0,
+		stealthHandleBestScoreRow,
 	},
 #else
 	{

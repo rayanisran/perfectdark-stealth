@@ -43,9 +43,14 @@ void stealthStageFinished(void);
 /* endscreen.c, mainmenu.c, menuitem.c: the score on the end screen and the
  * difficulty page. The rows are known by their handlers. */
 MenuItemHandlerResult stealthHandleTimeRow(s32 operation, struct menuitem *item, union handlerdata *data);
-MenuItemHandlerResult stealthHandleBestRow(s32 operation, struct menuitem *item, union handlerdata *data);
+MenuItemHandlerResult stealthHandleStatusRow(s32 operation, struct menuitem *item, union handlerdata *data);
+MenuItemHandlerResult stealthHandleBestTimeRow(s32 operation, struct menuitem *item, union handlerdata *data);
+MenuItemHandlerResult stealthHandleScoreRow(s32 operation, struct menuitem *item, union handlerdata *data);
+MenuItemHandlerResult stealthHandleBestScoreRow(s32 operation, struct menuitem *item, union handlerdata *data);
 MenuItemHandlerResult stealthHandleHeaderRow(s32 operation, struct menuitem *item, union handlerdata *data);
 char *stealthTextBestTime(struct menuitem *item);
+char *stealthTextScore(struct menuitem *item);
+char *stealthTextBestScore(struct menuitem *item);
 s32  stealthRowWidth(struct menuitem *item);
 Gfx *stealthRowRender(Gfx *gdl, struct menurendercontext *context, u32 colour);
 

@@ -74,13 +74,16 @@ HOOKS = {
         INCLUDE,
         before(r"^\tif \(objectiveIsAllComplete\(\) == false\) \{\n(?=\t\treturn langGet\(L_OPTIONS_293\))",
                "\tif (stealthDetected()) {\n\t\treturn \"Detected\\n\";\n\t}\n"),
-        # Mission Time, and Best Time in Target Time's place, with the stealth scores
+        instead(r"(?<=\t\t\(uintptr_t\)&endscreenMenuTextMissionStatus,\n)\t\tNULL,\n", "\t\tstealthHandleStatusRow,\n"),
+        # Mission Time and Best Time, then the two stealth scores in Target Time's place
         instead(item("LABEL", "0", "MENUITEMFLAG_LABEL_CUSTOMCOLOUR", "L_OPTIONS_280,",
                      r"\(uintptr_t\)&endscreenMenuTextMissionTime,", "endscreenHandleCheatInfo,"),
-                row("LABEL", 0, "MENUITEMFLAG_LABEL_HASRIGHTTEXT", "L_OPTIONS_280", "stealthHandleTimeRow")),
+                row("LABEL", 0, "MENUITEMFLAG_LABEL_HASRIGHTTEXT", "L_OPTIONS_280", "stealthHandleTimeRow")
+                + row("LABEL", 0, "MENUITEMFLAG_LABEL_HASRIGHTTEXT", "(uintptr_t)&stealthTextBestTime", "stealthHandleBestTimeRow")),
         instead(item("LABEL", "1", "MENUITEMFLAG_LABEL_CUSTOMCOLOUR", "L_MPWEAPONS_242,",
                      r"\(uintptr_t\)&endscreenMenuTextTargetTime,", "endscreenHandleCheatInfo,"),
-                row("LABEL", 0, "MENUITEMFLAG_LABEL_HASRIGHTTEXT", "(uintptr_t)&stealthTextBestTime", "stealthHandleBestRow")),
+                row("LABEL", 0, "MENUITEMFLAG_LABEL_HASRIGHTTEXT", "(uintptr_t)&stealthTextScore", "stealthHandleScoreRow")
+                + row("LABEL", 0, "MENUITEMFLAG_LABEL_HASRIGHTTEXT", "(uintptr_t)&stealthTextBestScore", "stealthHandleBestScoreRow")),
         # no "New Cheat Available" rows, and the shots are always all there
         after(r"^\tif \(operation == MENUOP_CHECKHIDDEN\) \{\n(?=\t\tif \(item->param == 1\) \{ // target time)",
               "\t\treturn item->param == 2 || item->param == 3 || item->param == 5;\n"),

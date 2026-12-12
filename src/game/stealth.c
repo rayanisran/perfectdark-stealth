@@ -53,6 +53,7 @@
 #define LEVELS          21      /* solo stage index */
 #define DIFFS           4       /* Agent, Special Agent, Perfect Agent, Perfect Dark */
 #define LINES_PER_FRAME 8       /* guards tested per frame after the last one that saw her (N64 speed) */
+#define INTRO_WAIT      180     /* ticks of play without an intro: there is none */
 #define FAIL_HOLD       30      /* ticks at 0 before the fade */
 #define FAIL_FADE       90      /* ticks the fade to black takes */
 #define SILVER          500
@@ -65,6 +66,7 @@
 static s32 s_level = -1;        /* solo stage index in play, -1 = none */
 static s32 s_diff;
 static bool s_started;          /* play has begun (after the intro) */
+static bool s_intro;            /* the intro has begun (every mission has one) */
 static s32 s_points;
 static s32 s_clock;             /* the game's mission time at the last tick */
 static bool s_seenNow;          /* seen this frame */
@@ -385,6 +387,7 @@ void stealthStageLoad(s32 stagenum)
 #endif
 	s_level = -1;
 	s_started = false;
+	s_intro = false;
 	s_points = STEALTH_POINTS;
 	s_clock = 0;
 	s_seenNow = false;
@@ -576,6 +579,12 @@ void stealthTick(void)
 	}
 	/* the game's clock stands still in the intro, cutscenes and the ending */
 	ticks = playerGetMissionTime() - s_clock;
+	if (g_InCutscene) {
+		s_intro = true;
+	} else if (!s_intro && playerGetMissionTime() < INTRO_WAIT) {
+		s_clock += ticks;       /* Defection runs for a moment before its intro */
+		return;
+	}
 	if (ticks <= 0 || g_InCutscene) {
 		s_seenNow = false;
 		s_alert = false;
@@ -847,9 +856,31 @@ MenuItemHandlerResult stealthHandleTimeRow(s32 operation, struct menuitem *item,
 	return 0;
 }
 
-MenuItemHandlerResult stealthHandleBestRow(s32 operation, struct menuitem *item, union handlerdata *data)
+/* not on a completed mission: the title says it, and the page would be too tall */
+MenuItemHandlerResult stealthHandleStatusRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	return operation == MENUOP_CHECKHIDDEN && s_result && !g_CheatsActiveBank0 && !g_CheatsActiveBank1;
+}
+
+/* the rows there only are for a completed mission */
+static MenuItemHandlerResult resultRow(s32 operation)
 {
 	return operation == MENUOP_CHECKHIDDEN && !s_result;
+}
+
+MenuItemHandlerResult stealthHandleBestTimeRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	return resultRow(operation);
+}
+
+MenuItemHandlerResult stealthHandleScoreRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	return resultRow(operation);
+}
+
+MenuItemHandlerResult stealthHandleBestScoreRow(s32 operation, struct menuitem *item, union handlerdata *data)
+{
+	return resultRow(operation);
 }
 
 MenuItemHandlerResult stealthHandleHeaderRow(s32 operation, struct menuitem *item, union handlerdata *data)
@@ -860,6 +891,16 @@ MenuItemHandlerResult stealthHandleHeaderRow(s32 operation, struct menuitem *ite
 char *stealthTextBestTime(struct menuitem *item)
 {
 	return "Best Time:\n";
+}
+
+char *stealthTextScore(struct menuitem *item)
+{
+	return "Stealth:\n";
+}
+
+char *stealthTextBestScore(struct menuitem *item)
+{
+	return "Best Stealth:\n";
 }
 
 /* the difficulty page's rows: 0-3, -1 = another item */
@@ -876,21 +917,16 @@ static s32 rowDifficulty(struct menuitem *item)
 	return -1;
 }
 
-/* How much wider than its label a row is. End screen: the time, "Stealth:", the
- * points, the trophy ("New best"); difficulty page: points, trophy, time. */
-#define END_TIME    36
-#define END_WORD    43
-#define END_POINTS  113
-#define END_TROPHY  115
-#define END_NEW     (END_TROPHY + TROPHY + 3)
-
+/* How much wider than its label a row is. End screen: the time, or the trophy
+ * and the points ("New best" before them); difficulty page: points, trophy, time. */
 s32 stealthRowWidth(struct menuitem *item)
 {
-	if (item->handler == stealthHandleTimeRow) {
-		return s_result ? END_TROPHY + TROPHY : 50;
+	if (item->handler == stealthHandleTimeRow || item->handler == stealthHandleBestTimeRow
+			|| item->handler == stealthHandleScoreRow) {
+		return 50;
 	}
-	if (item->handler == stealthHandleBestRow) {
-		return s_newBest ? END_NEW + 57 : END_TROPHY + TROPHY;
+	if (item->handler == stealthHandleBestScoreRow) {
+		return s_newBest ? 110 : 50;
 	}
 	return rowDifficulty(item) >= 0 ? 100 : 0;
 }
@@ -913,13 +949,23 @@ static Gfx *rowTrophy(Gfx *gdl, struct menurendercontext *context, s32 x, s32 po
 	return trophy(gdl, x, context->y, points, colour & 0xff);
 }
 
+/* the trophy and the points, against the right edge */
+static Gfx *rowScore(Gfx *gdl, struct menurendercontext *context, s32 right, s32 points, u32 colour)
+{
+	static char num[8];
+
+	sprintf(num, "%d", points);
+	gdl = rowText(gdl, context, right - textWidth(num), num, colour);
+	return rowTrophy(gdl, context, right - 28 - TROPHY, points, colour);
+}
+
 Gfx *stealthRowRender(Gfx *gdl, struct menurendercontext *context, u32 colour)
 {
 	static char line[32];
 	struct menuitem *item = context->item;
 	s32 right = context->x + context->width - 10;
 	s32 d = rowDifficulty(item);
-	s32 left, points, secs;
+	s32 points, secs;
 
 	if (item->handler == stealthHandleHeaderRow) {
 		gdl = rowText(gdl, context, right - textWidth("Time"), "Time", colour);
@@ -943,38 +989,35 @@ Gfx *stealthRowRender(Gfx *gdl, struct menurendercontext *context, u32 colour)
 		putTime(line, scoreSecs(best));
 		return rowText(gdl, context, right - textWidth(line), line, colour);
 	}
-	if (item->handler != stealthHandleTimeRow && item->handler != stealthHandleBestRow) {
-		return gdl;
-	}
-
-	if (!s_result) {                /* failed: the time alone, as in the original */
+	if (item->handler == stealthHandleTimeRow) {
 		formatTime(line, playerGetMissionTime(), TIMEPRECISION_SECONDS);
 		return rowText(gdl, context, right - textWidth(line), line, colour);
 	}
-	left = context->x + 10 + textWidth("Mission Time:") + 4;
-	if (item->handler == stealthHandleTimeRow) {
-		points = s_resPoints;
-		secs = playerGetMissionTime() / 60;
-	} else {
-		u32 best = s_best[s_level][s_diff];
-
-		if (best == 0) {
-			return gdl;             /* (cheats on, no score yet) */
-		}
-		points = scorePoints(best);
-		secs = s_diff < 3 ? g_GameFile.besttimes[s_level][s_diff] : 0;
-		if (secs == 0) {            /* the game keeps none for Perfect Dark mode */
-			secs = scoreSecs(best);
-		}
+	if (!s_result) {
+		return gdl;
 	}
-	formatTime(line, secs * 60, TIMEPRECISION_SECONDS);
-	gdl = rowText(gdl, context, left + END_TIME - textWidth(line), line, colour);
-	gdl = rowText(gdl, context, left + END_WORD, item->handler == stealthHandleTimeRow ? "Stealth:" : "Best:", colour);
-	sprintf(line, "%d", points);
-	gdl = rowText(gdl, context, left + END_POINTS - textWidth(line), line, colour);
-	gdl = rowTrophy(gdl, context, left + END_TROPHY, points, colour);
-	if (s_newBest && item->handler == stealthHandleBestRow) {
-		gdl = rowText(gdl, context, left + END_NEW, "New best", 0xff403000 | (colour & 0xff));
+	if (item->handler == stealthHandleScoreRow) {
+		return rowScore(gdl, context, right, s_resPoints, colour);
+	}
+	if (item->handler == stealthHandleBestTimeRow) {
+		secs = s_diff < 3 ? g_GameFile.besttimes[s_level][s_diff] : 0;
+		if (secs == 0 && s_best[s_level][s_diff] != 0) {    /* the game keeps none for Perfect Dark mode */
+			secs = scoreSecs(s_best[s_level][s_diff]);
+		}
+		if (secs == 0) {
+			return rowText(gdl, context, right - textWidth("--:--"), "--:--", colour);
+		}
+		formatTime(line, secs * 60, TIMEPRECISION_SECONDS);
+		return rowText(gdl, context, right - textWidth(line), line, colour);
+	}
+	if (item->handler == stealthHandleBestScoreRow) {
+		if (s_best[s_level][s_diff] == 0) {     /* (cheats on, no score yet) */
+			return rowText(gdl, context, right - textWidth("--"), "--", colour);
+		}
+		gdl = rowScore(gdl, context, right, scorePoints(s_best[s_level][s_diff]), colour);
+		if (s_newBest) {
+			gdl = rowText(gdl, context, right - 46 - textWidth("New best"), "New best", 0xff403000 | (colour & 0xff));
+		}
 	}
 	return gdl;
 }
