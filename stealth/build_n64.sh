@@ -60,16 +60,17 @@ rm -f src/game/stealth.c src/include/game/stealth.h
 git checkout -q -f "$UPSTREAM"
 [ -z "$FAILED" ]
 
-# the save type (16K EEPROM), for flash carts and emulators
-python3 - "$OUT" <<'PY'
+# Flash carts know the save type (16K EEPROM) from Perfect Dark's own game ID, so
+# it stays. EMULATOR=1: the "ED" header Mupen64Plus-based emulators need instead
+# (not every flash cart knows that one: no save chip, so no Game Pak in the menus).
+python3 - "$OUT" "$EMULATOR" <<'PY'
 import sys
 with open(sys.argv[1], "r+b") as f:
-    head = f.read(4)
-    if head != b"\x80\x37\x12\x40":
-        sys.exit("the build didn't make an N64 ROM")
-    f.seek(0x3C)
-    f.write(b"ED")
-    f.seek(0x3F)
-    f.write(b"\x20")
+    head = f.read(0x40)
+    if head[:4] != b"\x80\x37\x12\x40" or head[0x3B:0x40] != b"NPDE\x01":
+        sys.exit("the build didn't make a Perfect Dark ROM")
+    if sys.argv[2]:
+        f.seek(0x3C)
+        f.write(b"EDE\x20")
 PY
 echo "$OUT"
